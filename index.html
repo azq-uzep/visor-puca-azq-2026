@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Visor Comercio Autónomo PUCA 2026 - Administración Zonal Quitumbe</title>
-  <link rel="stylesheet" href="https://unpkg.com" />
+  <link rel="stylesheet" href="https://cloudflare.com" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
     body { display: flex; flex-direction: column; height: 100vh; }
@@ -24,7 +24,11 @@
       background: #e11d48; color: #fff; padding: 6px 12px; border-radius: 20px;
       font-size: 0.82rem; font-weight: 600;
     }
-    #map { flex: 1; width: 100%; }
+    #aviso-error {
+      display: none; background: #fef2f2; color: #991b1b; border-bottom: 2px solid #dc2626;
+      padding: 12px 20px; font-size: 0.9rem; font-weight: 600;
+    }
+    #map { flex: 1; width: 100%; background: #e5e7eb; }
     .popup-ficha { font-size: 0.83rem; line-height: 1.45; max-width: 280px; }
     .popup-ficha h3 {
       color: #1b365d; border-bottom: 2px solid #e11d48; padding-bottom: 4px; margin-bottom: 6px; font-size: 0.92rem;
@@ -60,80 +64,100 @@
     </div>
   </header>
 
+  <div id="aviso-error"></div>
   <div id="map"></div>
 
-  <script src="https://unpkg.com"></script>
+  <script>
+    window.onerror = function(msg, url, line) {
+      const box = document.getElementById('aviso-error');
+      box.style.display = 'block';
+      box.textContent = 'Detalle técnico detectado: ' + msg + ' (Archivo: ' + url.split('/').pop() + ', Línea: ' + line + ')';
+    };
+  </script>
+  <script src="https://cloudflare.com"></script>
   <script src="datos.js"></script>
   <script>
-    const calles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '© OpenStreetMap | AZQ - MDMQ'
-    });
-    const satelite = L.tileLayer('https://arcgisonline.com{z}/{y}/{x}', {
-      attribution: '© Esri Satélite | AZQ - MDMQ'
-    });
-
-    const map = L.map('map', { center: [-0.305, -78.550], zoom: 13, layers: [calles] });
-    L.control.layers({ "Mapa Calles": calles, "Vista Satelital": satelite }).addTo(map);
-
-    const capaPuntos = L.layerGroup().addTo(map);
-
-    function colorPorMobiliario(tipo) {
-      if (tipo === 'QUIOSCO') return '#dc2626';
-      if (tipo === 'CAJONERA') return '#d97706';
-      return '#2563eb';
-    }
-
-    function renderizar() {
-      capaPuntos.clearLayers();
-      const texto = document.getElementById('buscador').value.toLowerCase();
-      const mob = document.getElementById('filtroMobiliario').value;
-      const giro = document.getElementById('filtroGiro').value;
-
-      const filtrados = DATOS_PUCA.filter(p => {
-        const coincideTexto = !texto ||
-          p.nombre.toLowerCase().includes(texto) ||
-          p.puca.toLowerCase().includes(texto) ||
-          p.direccion.toLowerCase().includes(texto) ||
-          p.producto.toLowerCase().includes(texto);
-        const coincideMob = mob === 'TODOS' || p.mobiliario === mob;
-        const coincideGiro = giro === 'TODOS' || p.giro === giro;
-        return coincideTexto && coincideMob && coincideGiro;
+    if (typeof L === 'undefined') {
+      document.getElementById('aviso-error').style.display = 'block';
+      document.getElementById('aviso-error').textContent = 'La red institucional bloqueó la librería del mapa (cdnjs). Avísame para usar otro servidor.';
+    } else {
+      const calles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap | AZQ - MDMQ'
+      });
+      const satelite = L.tileLayer('https://arcgisonline.com{z}/{y}/{x}', {
+        attribution: '© Esri Satélite | AZQ - MDMQ'
       });
 
-      filtrados.forEach(p => {
-        const marker = L.circleMarker([p.lat, p.lng], {
-          radius: 7,
-          fillColor: colorPorMobiliario(p.mobiliario),
-          color: '#ffffff',
-          weight: 1.5,
-          opacity: 1,
-          fillOpacity: 0.9
-        });
+      const map = L.map('map', { center: [-0.305, -78.550], zoom: 13, layers: [calles] });
+      L.control.layers({ "Mapa Calles": calles, "Vista Satelital": satelite }).addTo(map);
 
-        marker.bindPopup(`
-          <div class="popup-ficha">
-            <span class="badge">${p.puca}</span>
-            <h3>${p.nombre}</h3>
-            <p><b>Organización:</b> ${p.asociacion}</p>
-            <p><b>Giro / Producto:</b> ${p.giro} – ${p.producto}</p>
-            <p><b>Mobiliario:</b> ${p.mobiliario} (${p.medidas})</p>
-            <p><b>Dirección:</b> ${p.direccion}</p>
-            <p><b>Referencia:</b> ${p.referencia}</p>
-            <p><b>Días:</b> ${p.dias}</p>
-            <p><b>Horario:</b> ${p.horario}</p>
-            <p><b>Vigencia:</b> ${p.vigencia}</p>
-          </div>
-        `);
-        marker.addTo(capaPuntos);
-      });
+      if (typeof DATOS_PUCA === 'undefined') {
+        document.getElementById('aviso-error').style.display = 'block';
+        document.getElementById('aviso-error').textContent = 'El mapa cargó, pero hubo un error de formato al leer datos.js. Revisemos las primeras o últimas líneas de datos.js.';
+      } else {
+        const capaPuntos = L.layerGroup().addTo(map);
 
-      document.getElementById('contador').textContent = `${filtrados.length} puestos`;
+        function colorPorMobiliario(tipo) {
+          if (tipo === 'QUIOSCO') return '#dc2626';
+          if (tipo === 'CAJONERA') return '#d97706';
+          return '#2563eb';
+        }
+
+        function renderizar() {
+          capaPuntos.clearLayers();
+          const texto = document.getElementById('buscador').value.toLowerCase();
+          const mob = document.getElementById('filtroMobiliario').value;
+          const giro = document.getElementById('filtroGiro').value;
+
+          const filtrados = DATOS_PUCA.filter(p => {
+            const coincideTexto = !texto ||
+              (p.nombre && p.nombre.toLowerCase().includes(texto)) ||
+              (p.puca && p.puca.toLowerCase().includes(texto)) ||
+              (p.direccion && p.direccion.toLowerCase().includes(texto)) ||
+              (p.producto && p.producto.toLowerCase().includes(texto));
+            const coincideMob = mob === 'TODOS' || p.mobiliario === mob;
+            const coincideGiro = giro === 'TODOS' || p.giro === giro;
+            return coincideTexto && coincideMob && coincideGiro;
+          });
+
+          filtrados.forEach(p => {
+            if (!isNaN(p.lat) && !isNaN(p.lng)) {
+              const marker = L.circleMarker([p.lat, p.lng], {
+                radius: 7,
+                fillColor: colorPorMobiliario(p.mobiliario),
+                color: '#ffffff',
+                weight: 1.5,
+                opacity: 1,
+                fillOpacity: 0.9
+              });
+
+              marker.bindPopup(`
+                <div class="popup-ficha">
+                  <span class="badge">${p.puca}</span>
+                  <h3>${p.nombre}</h3>
+                  <p><b>Organización:</b> ${p.asociacion}</p>
+                  <p><b>Giro / Producto:</b> ${p.giro} – ${p.producto}</p>
+                  <p><b>Mobiliario:</b> ${p.mobiliario} (${p.medidas})</p>
+                  <p><b>Dirección:</b> ${p.direccion}</p>
+                  <p><b>Referencia:</b> ${p.referencia}</p>
+                  <p><b>Días:</b> ${p.dias}</p>
+                  <p><b>Horario:</b> ${p.horario}</p>
+                  <p><b>Vigencia:</b> ${p.vigencia}</p>
+                </div>
+              `);
+              marker.addTo(capaPuntos);
+            }
+          });
+
+          document.getElementById('contador').textContent = `${filtrados.length} puestos`;
+        }
+
+        document.getElementById('buscador').addEventListener('input', renderizar);
+        document.getElementById('filtroMobiliario').addEventListener('change', renderizar);
+        document.getElementById('filtroGiro').addEventListener('change', renderizar);
+        renderizar();
+      }
     }
-
-    document.getElementById('buscador').addEventListener('input', renderizar);
-    document.getElementById('filtroMobiliario').addEventListener('change', renderizar);
-    document.getElementById('filtroGiro').addEventListener('change', renderizar);
-    renderizar();
   </script>
 </body>
 </html>
