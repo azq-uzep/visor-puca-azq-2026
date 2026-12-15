@@ -86,10 +86,13 @@
   <script src="leaflet.js"></script>
   <script src="datos.js"></script>
   <script>
-    const calles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    const urlCalles = ['https:/', '{s}.tile.openstreetmap.org', '{z}', '{x}', '{y}.png'].join('/');
+    const urlSatelite = ['https:/', 'https://arcgisonline.com', 'ArcGIS', 'rest', 'services', 'World_Imagery', 'MapServer', 'tile', '{z}', '{y}', '{x}'].join('/');
+
+    const calles = L.tileLayer(urlCalles, {
       attribution: '© OpenStreetMap | AZQ - MDMQ'
     });
-    const satelite = L.tileLayer('https://arcgisonline.com{z}/{y}/{x}', {
+    const satelite = L.tileLayer(urlSatelite, {
       attribution: '© Esri Satélite | AZQ - MDMQ'
     });
 
