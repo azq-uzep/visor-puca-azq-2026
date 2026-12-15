@@ -71,7 +71,7 @@
     window.onerror = function(msg, url, line) {
       const box = document.getElementById('aviso-error');
       box.style.display = 'block';
-      box.textContent = 'Detalle técnico detectado: ' + msg + ' (Archivo: ' + url.split('/').pop() + ', Línea: ' + line + ')';
+      box.textContent = 'Detalle técnico detectado: ' + msg + ' (Archivo: ' + (url ? url.split('/').pop() : 'local') + ', Línea: ' + line + ')';
     };
   </script>
   <script src="https://cloudflare.com"></script>
@@ -79,7 +79,7 @@
   <script>
     if (typeof L === 'undefined') {
       document.getElementById('aviso-error').style.display = 'block';
-      document.getElementById('aviso-error').textContent = 'La red institucional bloqueó la librería del mapa (cdnjs). Avísame para usar otro servidor.';
+      document.getElementById('aviso-error').textContent = 'No se pudo cargar Leaflet. Verifica conexión a internet.';
     } else {
       const calles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '© OpenStreetMap | AZQ - MDMQ'
@@ -93,7 +93,7 @@
 
       if (typeof DATOS_PUCA === 'undefined') {
         document.getElementById('aviso-error').style.display = 'block';
-        document.getElementById('aviso-error').textContent = 'El mapa cargó, pero hubo un error de formato al leer datos.js. Revisemos las primeras o últimas líneas de datos.js.';
+        document.getElementById('aviso-error').textContent = 'El mapa cargó, pero hubo un error de formato al leer datos.js. Revisemos la línea indicada arriba.';
       } else {
         const capaPuntos = L.layerGroup().addTo(map);
 
