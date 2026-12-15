@@ -3,111 +3,389 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Visor Comercio Autónomo PUCA 2026 - Administración Zonal Quitumbe</title>
+  <title>PUCA 2026 | Administración Zonal Quitumbe - MDMQ</title>
   <link rel="stylesheet" href="leaflet.css" />
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
-    body { display: flex; flex-direction: column; height: 100vh; }
+    :root {
+      --azul-quito: #0f2547;
+      --azul-medio: #1b3b6f;
+      --rojo-quito: #c8102e;
+      --fondo-panel: #f8fafc;
+      --borde: #e2e8f0;
+      --texto-oscuro: #0f172a;
+      --texto-suave: #475569;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      color: var(--texto-oscuro);
+      background: #ffffff;
+    }
+
     header {
-      background: #1b365d; color: #fff; padding: 12px 20px;
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.25); z-index: 1000;
+      background: linear-gradient(135deg, var(--azul-quito) 0%, var(--azul-medio) 100%);
+      color: #ffffff;
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 4px solid var(--rojo-quito);
+      box-shadow: 0 4px 12px rgba(15, 37, 71, 0.25);
+      z-index: 1000;
     }
-    header h1 { font-size: 1.05rem; font-weight: 600; }
-    header p { font-size: 0.78rem; color: #cbd5e1; }
-    .controles { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    input, select {
-      padding: 7px 10px; border-radius: 5px; border: none; font-size: 0.85rem; outline: none;
+    .marca-institucional {
+      display: flex;
+      align-items: center;
+      gap: 16px;
     }
-    input { width: 230px; }
-    .contador {
-      background: #e11d48; color: #fff; padding: 6px 12px; border-radius: 20px;
-      font-size: 0.82rem; font-weight: 600;
-    }
-    #map { flex: 1; width: 100%; background: #e5e7eb; }
-    .popup-ficha { font-size: 0.83rem; line-height: 1.45; max-width: 280px; }
-    .popup-ficha h3 {
-      color: #1b365d; border-bottom: 2px solid #e11d48; padding-bottom: 4px; margin-bottom: 6px; font-size: 0.92rem;
-    }
-    .popup-ficha b { color: #334155; }
-    .badge {
-      display: inline-block; background: #1b365d; color: #fff; padding: 2px 7px;
-      border-radius: 4px; font-size: 0.75rem; margin-bottom: 5px;
-    }
-    .leyenda {
-      background: rgba(255, 255, 255, 0.95);
-      padding: 10px 14px;
+    .escudo-box img {
+      height: 62px;
+      width: auto;
       border-radius: 8px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+      display: block;
+    }
+    .divisor-vertical {
+      width: 2px;
+      height: 48px;
+      background: rgba(255, 255, 255, 0.25);
+    }
+    .titulos-header .etiqueta-zonal {
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 1.3px;
+      text-transform: uppercase;
+      color: #fbbf24;
+      margin-bottom: 2px;
+    }
+    .titulos-header h1 {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      line-height: 1.2;
+    }
+    .titulos-header p {
       font-size: 0.82rem;
-      line-height: 1.6;
-      color: #1e293b;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+    .badge-unidad {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      padding: 8px 14px;
+      border-radius: 8px;
+      text-align: right;
+      font-size: 0.78rem;
+    }
+    .badge-unidad strong {
+      display: block;
+      color: #ffffff;
+      font-size: 0.85rem;
+    }
+
+    .contenedor-principal {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    aside.panel-filtros {
+      width: 340px;
+      background: var(--fondo-panel);
+      border-right: 1px solid var(--borde);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+      z-index: 900;
+    }
+
+    .tarjetas-metricas {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .metrica-card {
+      background: #ffffff;
+      border: 1px solid var(--borde);
+      border-radius: 10px;
+      padding: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .metrica-card.destacada {
+      background: var(--azul-quito);
+      color: #ffffff;
+      border-color: var(--azul-quito);
+    }
+    .metrica-valor {
+      font-size: 1.5rem;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+    .metrica-label {
+      font-size: 0.71rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-top: 4px;
+      opacity: 0.85;
+      font-weight: 600;
+    }
+
+    .grupo-filtro {
+      background: #ffffff;
+      border: 1px solid var(--borde);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    }
+    .titulo-seccion {
+      font-size: 0.8rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--rojo-quito);
+      border-bottom: 1px solid var(--borde);
+      padding-bottom: 6px;
+    }
+    .campo {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .campo label {
+      font-size: 0.77rem;
+      font-weight: 600;
+      color: var(--texto-suave);
+    }
+    .campo input, .campo select {
+      width: 100%;
+      padding: 8px 11px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 0.84rem;
+      color: var(--texto-oscuro);
+      background: #ffffff;
+    }
+    .campo input:focus, .campo select:focus {
+      outline: none;
+      border-color: var(--azul-medio);
+      box-shadow: 0 0 0 3px rgba(27, 59, 111, 0.12);
+    }
+
+    .btn-limpiar {
+      width: 100%;
+      padding: 9px;
+      background: #ffffff;
+      color: var(--rojo-quito);
+      border: 1.5px solid var(--rojo-quito);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.83rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-limpiar:hover {
+      background: var(--rojo-quito);
+      color: #ffffff;
+    }
+
+    .estado-carga {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .punto-verde {
+      width: 9px;
+      height: 9px;
+      background: #10b981;
+      border-radius: 50%;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+      flex-shrink: 0;
+    }
+
+    #map { flex: 1; height: 100%; background: #e5e7eb; }
+
+    .popup-ficha { font-size: 0.82rem; line-height: 1.45; max-width: 290px; }
+    .popup-ficha h3 {
+      color: var(--azul-quito);
+      border-bottom: 2px solid var(--rojo-quito);
+      padding-bottom: 5px;
+      margin-bottom: 7px;
+      font-size: 0.94rem;
+    }
+    .popup-ficha p { margin-bottom: 3px; }
+    .popup-ficha b { color: #334155; }
+    .badge-puca {
+      display: inline-block;
+      background: var(--azul-quito);
+      color: #ffffff;
+      padding: 3px 8px;
+      border-radius: 5px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .leyenda {
+      background: rgba(255, 255, 255, 0.96);
+      padding: 12px 15px;
+      border-radius: 10px;
+      border: 1px solid var(--borde);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+      font-size: 0.8rem;
+      line-height: 1.7;
     }
     .leyenda h4 {
-      margin-bottom: 4px;
-      font-size: 0.85rem;
-      color: #1b365d;
-      border-bottom: 1px solid #cbd5e1;
-      padding-bottom: 3px;
+      margin-bottom: 5px;
+      font-size: 0.82rem;
+      color: var(--azul-quito);
+      border-bottom: 1px solid var(--borde);
+      padding-bottom: 4px;
     }
-    .leyenda-item { display: flex; align-items: center; gap: 8px; }
+    .leyenda-item { display: flex; align-items: center; gap: 8px; font-weight: 500; }
     .punto-color {
       width: 13px; height: 13px; border-radius: 50%; display: inline-block;
-      border: 1.5px solid #ffffff; box-shadow: 0 0 2px rgba(0,0,0,0.5);
+      border: 1.5px solid #ffffff; box-shadow: 0 0 3px rgba(0,0,0,0.4);
+    }
+
+    @media (max-width: 768px) {
+      .contenedor-principal { flex-direction: column; }
+      aside.panel-filtros { width: 100%; max-height: 45vh; border-right: none; border-bottom: 1px solid var(--borde); }
+      .badge-unidad { display: none; }
     }
   </style>
 </head>
 <body>
+
   <header>
-    <div>
-      <h1>Visor Geográfico PUCA 2026 – Administración Zonal Quitumbe</h1>
-      <p>Unidad Zonal de Espacio Público | GAD del Distrito Metropolitano de Quito</p>
+    <div class="marca-institucional">
+      <div class="escudo-box" id="cajaEscudo">
+        <img src="Quito2.png" alt="Alcaldía Metropolitana de Quito" onerror="document.getElementById('cajaEscudo').style.display='none'" />
+      </div>
+      <div class="divisor-vertical"></div>
+      <div class="titulos-header">
+        <div class="etiqueta-zonal">Administración Zonal Quitumbe</div>
+        <h1>PERMISO ÚNICO DE COMERCIANTE AUTÓNOMO (PUCA)</h1>
+        <p>Consulta territorial de permisos vigentes 2026 – Distrito Metropolitano de Quito</p>
+      </div>
     </div>
-    <div class="controles">
-      <input type="text" id="buscador" placeholder="Buscar nombre, PUCA o calle..." />
-      <select id="filtroMobiliario">
-        <option value="TODOS">Mobiliario: Todos</option>
-        <option value="CARRITO">Carrito</option>
-        <option value="QUIOSCO">Quiosco</option>
-        <option value="CAJONERA">Cajonera</option>
-      </select>
-      <select id="filtroGiro">
-        <option value="TODOS">Giro: Todos</option>
-        <option value="PERECIBLES">Perecibles</option>
-        <option value="NO PERECIBLES">No Perecibles</option>
-        <option value="SERVICIOS">Servicios</option>
-      </select>
-      <span class="contador" id="contador">0 puestos</span>
+    <div class="badge-unidad">
+      <strong>Unidad Zonal de Espacio Público</strong>
+      <span>GAD del Distrito Metropolitano de Quito</span>
     </div>
   </header>
 
-  <div id="map"></div>
+  <div class="contenedor-principal">
+    <aside class="panel-filtros">
+      <div class="tarjetas-metricas">
+        <div class="metrica-card destacada">
+          <div class="metrica-valor" id="contadorVisibles">0</div>
+          <div class="metrica-label">Puestos visibles</div>
+        </div>
+        <div class="metrica-card">
+          <div class="metrica-valor" id="contadorTotales">0</div>
+          <div class="metrica-label">Total catastro</div>
+        </div>
+      </div>
+
+      <div class="grupo-filtro">
+        <div class="titulo-seccion">Búsqueda y Filtros</div>
+
+        <div class="campo">
+          <label for="buscadorNombre">Nombres del comerciante</label>
+          <input type="text" id="buscadorNombre" placeholder="Ej. María, Juan, Pérez..." />
+        </div>
+
+        <div class="campo">
+          <label for="buscadorPuca">Número de permiso PUCA</label>
+          <input type="text" id="buscadorPuca" placeholder="Ej. AZQ-CAF-0229-2026" />
+        </div>
+
+        <div class="campo">
+          <label for="buscadorCalle">Calle o sector</label>
+          <input type="text" id="buscadorCalle" placeholder="Ej. Quitumbe Ñan, Guamaní..." />
+        </div>
+
+        <div class="campo">
+          <label for="filtroGiro">Tipo de manufactura / Giro</label>
+          <select id="filtroGiro">
+            <option value="TODOS">Todos los giros</option>
+            <option value="PERECIBLES">Perecibles</option>
+            <option value="NO PERECIBLES">No Perecibles</option>
+            <option value="SERVICIOS">Servicios</option>
+          </select>
+        </div>
+
+        <div class="campo">
+          <label for="filtroMobiliario">Tipo de mobiliario</label>
+          <select id="filtroMobiliario">
+            <option value="TODOS">Todos los mobiliarios</option>
+            <option value="CARRITO">Carrito</option>
+            <option value="QUIOSCO">Quiosco</option>
+            <option value="CAJONERA">Cajonera</option>
+          </select>
+        </div>
+
+        <button class="btn-limpiar" id="btnLimpiar">Limpiar todos los filtros</button>
+      </div>
+
+      <div class="estado-carga">
+        <span class="punto-verde"></span>
+        <span id="textoEstadoCarga">0 puntos cargados en AZQ</span>
+      </div>
+    </aside>
+
+    <div id="map"></div>
+  </div>
 
   <script src="leaflet.js"></script>
   <script src="datos.js"></script>
   <script>
     const urlCalles = ['https:/', '{s}.tile.openstreetmap.org', '{z}', '{x}', '{y}.png'].join('/');
-        const urlSatelite = 'https://' + 'server.arcgisonline.com' + '/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+    const urlSatelite = ['https:/', 'server.arcgisonline.com', 'ArcGIS', 'rest', 'services', 'World_Imagery', 'MapServer', 'tile', '{z}', '{y}', '{x}'].join('/');
+    const urlEtiquetas = ['https:/', 'server.arcgisonline.com', 'ArcGIS', 'rest', 'services', 'Reference', 'World_Boundaries_and_Places', 'MapServer', 'tile', '{z}', '{y}', '{x}'].join('/');
 
     const calles = L.tileLayer(urlCalles, {
       attribution: '© OpenStreetMap | AZQ - MDMQ'
     });
-    const satelite = L.tileLayer(urlSatelite, {
+
+    const sateliteBase = L.tileLayer(urlSatelite, {
       attribution: '© Esri Satélite | AZQ - MDMQ'
     });
+    const etiquetasSatelite = L.tileLayer(urlEtiquetas);
+    const sateliteConCalles = L.layerGroup([sateliteBase, etiquetasSatelite]);
 
     const map = L.map('map', { center: [-0.305, -78.550], zoom: 13, layers: [calles] });
-    L.control.layers({ "Mapa Calles": calles, "Vista Satelital": satelite }, null, { collapsed: false }).addTo(map);
+    L.control.layers(
+      { "Mapa Calles": calles, "Vista Satelital": sateliteConCalles },
+      null,
+      { collapsed: false }
+    ).addTo(map);
 
-    const leyenda = L.control({ position: 'bottomleft' });
+    const leyenda = L.control({ position: 'bottomright' });
     leyenda.onAdd = function() {
       const div = L.DomUtil.create('div', 'leyenda');
-      div.innerHTML = `
-        <h4>Tipo de Mobiliario</h4>
-        <div class="leyenda-item"><span class="punto-color" style="background:#2563eb;"></span> Carrito</div>
-        <div class="leyenda-item"><span class="punto-color" style="background:#dc2626;"></span> Quiosco</div>
-        <div class="leyenda-item"><span class="punto-color" style="background:#d97706;"></span> Cajonera</div>
-      `;
+      div.innerHTML = '<h4>Mobiliario Autorizado</h4>' +
+        '<div class="leyenda-item"><span class="punto-color" style="background:#2563eb;"></span> Carrito</div>' +
+        '<div class="leyenda-item"><span class="punto-color" style="background:#dc2626;"></span> Quiosco</div>' +
+        '<div class="leyenda-item"><span class="punto-color" style="background:#d97706;"></span> Cajonera</div>';
       return div;
     };
     leyenda.addTo(map);
@@ -122,19 +400,21 @@
 
     function renderizar() {
       capaPuntos.clearLayers();
-      const texto = document.getElementById('buscador').value.toLowerCase();
-      const mob = document.getElementById('filtroMobiliario').value;
+      const nombreTxt = document.getElementById('buscadorNombre').value.toLowerCase().trim();
+      const pucaTxt = document.getElementById('buscadorPuca').value.toLowerCase().trim();
+      const calleTxt = document.getElementById('buscadorCalle').value.toLowerCase().trim();
       const giro = document.getElementById('filtroGiro').value;
+      const mob = document.getElementById('filtroMobiliario').value;
 
       const filtrados = DATOS_PUCA.filter(p => {
-        const coincideTexto = !texto ||
-          (p.nombre && p.nombre.toLowerCase().includes(texto)) ||
-          (p.puca && p.puca.toLowerCase().includes(texto)) ||
-          (p.direccion && p.direccion.toLowerCase().includes(texto)) ||
-          (p.producto && p.producto.toLowerCase().includes(texto));
-        const coincideMob = mob === 'TODOS' || p.mobiliario === mob;
-        const coincideGiro = giro === 'TODOS' || p.giro === giro;
-        return coincideTexto && coincideMob && coincideGiro;
+        const okNombre = !nombreTxt || (p.nombre && p.nombre.toLowerCase().includes(nombreTxt));
+        const okPuca = !pucaTxt || (p.puca && p.puca.toLowerCase().includes(pucaTxt));
+        const okCalle = !calleTxt ||
+          (p.direccion && p.direccion.toLowerCase().includes(calleTxt)) ||
+          (p.referencia && p.referencia.toLowerCase().includes(calleTxt));
+        const okGiro = giro === 'TODOS' || p.giro === giro;
+        const okMob = mob === 'TODOS' || p.mobiliario === mob;
+        return okNombre && okPuca && okCalle && okGiro && okMob;
       });
 
       filtrados.forEach(p => {
@@ -145,33 +425,47 @@
             color: '#ffffff',
             weight: 1.5,
             opacity: 1,
-            fillOpacity: 0.9
+            fillOpacity: 0.92
           });
 
-          marker.bindPopup(`
-            <div class="popup-ficha">
-              <span class="badge">${p.puca}</span>
-              <h3>${p.nombre}</h3>
-              <p><b>Organización:</b> ${p.asociacion}</p>
-              <p><b>Giro / Producto:</b> ${p.giro} – ${p.producto}</p>
-              <p><b>Mobiliario:</b> ${p.mobiliario} (${p.medidas})</p>
-              <p><b>Dirección:</b> ${p.direccion}</p>
-              <p><b>Referencia:</b> ${p.referencia}</p>
-              <p><b>Días:</b> ${p.dias}</p>
-              <p><b>Horario:</b> ${p.horario}</p>
-              <p><b>Vigencia:</b> ${p.vigencia}</p>
-            </div>
-          `);
+          const fichaHtml = '<div class="popup-ficha">' +
+            '<span class="badge-puca">' + p.puca + '</span>' +
+            '<h3>' + p.nombre + '</h3>' +
+            '<p><b>Organización:</b> ' + p.asociacion + '</p>' +
+            '<p><b>Giro / Producto:</b> ' + p.giro + ' – ' + p.producto + '</p>' +
+            '<p><b>Mobiliario:</b> ' + p.mobiliario + ' (' + p.medidas + ')</p>' +
+            '<p><b>Dirección:</b> ' + p.direccion + '</p>' +
+            '<p><b>Referencia:</b> ' + p.referencia + '</p>' +
+            '<p><b>Días:</b> ' + p.dias + '</p>' +
+            '<p><b>Horario:</b> ' + p.horario + '</p>' +
+            '<p><b>Vigencia:</b> ' + p.vigencia + '</p>' +
+            '</div>';
+
+          marker.bindPopup(fichaHtml);
           marker.addTo(capaPuntos);
         }
       });
 
-      document.getElementById('contador').textContent = `${filtrados.length} puestos`;
+      document.getElementById('contadorVisibles').textContent = filtrados.length;
+      document.getElementById('contadorTotales').textContent = DATOS_PUCA.length;
+      document.getElementById('textoEstadoCarga').textContent = DATOS_PUCA.length + ' puntos cargados en AZQ';
     }
 
-    document.getElementById('buscador').addEventListener('input', renderizar);
-    document.getElementById('filtroMobiliario').addEventListener('change', renderizar);
+    document.getElementById('buscadorNombre').addEventListener('input', renderizar);
+    document.getElementById('buscadorPuca').addEventListener('input', renderizar);
+    document.getElementById('buscadorCalle').addEventListener('input', renderizar);
     document.getElementById('filtroGiro').addEventListener('change', renderizar);
+    document.getElementById('filtroMobiliario').addEventListener('change', renderizar);
+
+    document.getElementById('btnLimpiar').addEventListener('click', () => {
+      document.getElementById('buscadorNombre').value = '';
+      document.getElementById('buscadorPuca').value = '';
+      document.getElementById('buscadorCalle').value = '';
+      document.getElementById('filtroGiro').value = 'TODOS';
+      document.getElementById('filtroMobiliario').value = 'TODOS';
+      renderizar();
+    });
+
     renderizar();
   </script>
 </body>
