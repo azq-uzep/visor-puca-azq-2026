@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Visor Comercio Autónomo PUCA 2026 - Administración Zonal Quitumbe</title>
-  <link rel="stylesheet" href="https://cloudflare.com" />
+  <link rel="stylesheet" href="leaflet.css" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; }
     body { display: flex; flex-direction: column; height: 100vh; }
@@ -74,26 +74,22 @@
       box.textContent = 'Detalle técnico detectado: ' + msg + ' (Archivo: ' + (url ? url.split('/').pop() : 'local') + ', Línea: ' + line + ')';
     };
   </script>
-  <script src="https://cloudflare.com"></script>
+  <script src="leaflet.js"></script>
   <script src="datos.js"></script>
   <script>
     if (typeof L === 'undefined') {
       document.getElementById('aviso-error').style.display = 'block';
-      document.getElementById('aviso-error').textContent = 'No se pudo cargar Leaflet. Verifica conexión a internet.';
+      document.getElementById('aviso-error').textContent = 'No se pudo cargar leaflet.js.';
     } else {
       const calles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '© OpenStreetMap | AZQ - MDMQ'
       });
-      const satelite = L.tileLayer('https://arcgisonline.com{z}/{y}/{x}', {
-        attribution: '© Esri Satélite | AZQ - MDMQ'
-      });
 
       const map = L.map('map', { center: [-0.305, -78.550], zoom: 13, layers: [calles] });
-      L.control.layers({ "Mapa Calles": calles, "Vista Satelital": satelite }).addTo(map);
 
       if (typeof DATOS_PUCA === 'undefined') {
         document.getElementById('aviso-error').style.display = 'block';
-        document.getElementById('aviso-error').textContent = 'El mapa cargó, pero hubo un error de formato al leer datos.js. Revisemos la línea indicada arriba.';
+        document.getElementById('aviso-error').textContent = 'Error de formato al leer datos.js. Revisemos la línea indicada arriba.';
       } else {
         const capaPuntos = L.layerGroup().addTo(map);
 
