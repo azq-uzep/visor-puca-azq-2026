@@ -87,7 +87,7 @@
   <script src="datos.js"></script>
   <script>
     const urlCalles = ['https:/', '{s}.tile.openstreetmap.org', '{z}', '{x}', '{y}.png'].join('/');
-    const urlSatelite = ['https:/', 'https://arcgisonline.com', 'ArcGIS', 'rest', 'services', 'World_Imagery', 'MapServer', 'tile', '{z}', '{y}', '{x}'].join('/');
+        const urlSatelite = 'https://' + 'server.arcgisonline.com' + '/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
 
     const calles = L.tileLayer(urlCalles, {
       attribution: '© OpenStreetMap | AZQ - MDMQ'
