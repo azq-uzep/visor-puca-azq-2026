@@ -24,10 +24,6 @@
       background: #e11d48; color: #fff; padding: 6px 12px; border-radius: 20px;
       font-size: 0.82rem; font-weight: 600;
     }
-    #aviso-error {
-      display: none; background: #fef2f2; color: #991b1b; border-bottom: 2px solid #dc2626;
-      padding: 12px 20px; font-size: 0.9rem; font-weight: 600;
-    }
     #map { flex: 1; width: 100%; background: #e5e7eb; }
     .popup-ficha { font-size: 0.83rem; line-height: 1.45; max-width: 280px; }
     .popup-ficha h3 {
@@ -37,6 +33,27 @@
     .badge {
       display: inline-block; background: #1b365d; color: #fff; padding: 2px 7px;
       border-radius: 4px; font-size: 0.75rem; margin-bottom: 5px;
+    }
+    .leyenda {
+      background: rgba(255, 255, 255, 0.95);
+      padding: 10px 14px;
+      border-radius: 8px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+      font-size: 0.82rem;
+      line-height: 1.6;
+      color: #1e293b;
+    }
+    .leyenda h4 {
+      margin-bottom: 4px;
+      font-size: 0.85rem;
+      color: #1b365d;
+      border-bottom: 1px solid #cbd5e1;
+      padding-bottom: 3px;
+    }
+    .leyenda-item { display: flex; align-items: center; gap: 8px; }
+    .punto-color {
+      width: 13px; height: 13px; border-radius: 50%; display: inline-block;
+      border: 1.5px solid #ffffff; box-shadow: 0 0 2px rgba(0,0,0,0.5);
     }
   </style>
 </head>
@@ -64,96 +81,95 @@
     </div>
   </header>
 
-  <div id="aviso-error"></div>
   <div id="map"></div>
 
-  <script>
-    window.onerror = function(msg, url, line) {
-      const box = document.getElementById('aviso-error');
-      box.style.display = 'block';
-      box.textContent = 'Detalle técnico detectado: ' + msg + ' (Archivo: ' + (url ? url.split('/').pop() : 'local') + ', Línea: ' + line + ')';
-    };
-  </script>
   <script src="leaflet.js"></script>
   <script src="datos.js"></script>
   <script>
-    if (typeof L === 'undefined') {
-      document.getElementById('aviso-error').style.display = 'block';
-      document.getElementById('aviso-error').textContent = 'No se pudo cargar leaflet.js.';
-    } else {
-      const calles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '© OpenStreetMap | AZQ - MDMQ'
+    const calles = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap | AZQ - MDMQ'
+    });
+    const satelite = L.tileLayer('https://arcgisonline.com{z}/{y}/{x}', {
+      attribution: '© Esri Satélite | AZQ - MDMQ'
+    });
+
+    const map = L.map('map', { center: [-0.305, -78.550], zoom: 13, layers: [calles] });
+    L.control.layers({ "Mapa Calles": calles, "Vista Satelital": satelite }, null, { collapsed: false }).addTo(map);
+
+    const leyenda = L.control({ position: 'bottomleft' });
+    leyenda.onAdd = function() {
+      const div = L.DomUtil.create('div', 'leyenda');
+      div.innerHTML = `
+        <h4>Tipo de Mobiliario</h4>
+        <div class="leyenda-item"><span class="punto-color" style="background:#2563eb;"></span> Carrito</div>
+        <div class="leyenda-item"><span class="punto-color" style="background:#dc2626;"></span> Quiosco</div>
+        <div class="leyenda-item"><span class="punto-color" style="background:#d97706;"></span> Cajonera</div>
+      `;
+      return div;
+    };
+    leyenda.addTo(map);
+
+    const capaPuntos = L.layerGroup().addTo(map);
+
+    function colorPorMobiliario(tipo) {
+      if (tipo === 'QUIOSCO') return '#dc2626';
+      if (tipo === 'CAJONERA') return '#d97706';
+      return '#2563eb';
+    }
+
+    function renderizar() {
+      capaPuntos.clearLayers();
+      const texto = document.getElementById('buscador').value.toLowerCase();
+      const mob = document.getElementById('filtroMobiliario').value;
+      const giro = document.getElementById('filtroGiro').value;
+
+      const filtrados = DATOS_PUCA.filter(p => {
+        const coincideTexto = !texto ||
+          (p.nombre && p.nombre.toLowerCase().includes(texto)) ||
+          (p.puca && p.puca.toLowerCase().includes(texto)) ||
+          (p.direccion && p.direccion.toLowerCase().includes(texto)) ||
+          (p.producto && p.producto.toLowerCase().includes(texto));
+        const coincideMob = mob === 'TODOS' || p.mobiliario === mob;
+        const coincideGiro = giro === 'TODOS' || p.giro === giro;
+        return coincideTexto && coincideMob && coincideGiro;
       });
 
-      const map = L.map('map', { center: [-0.305, -78.550], zoom: 13, layers: [calles] });
-
-      if (typeof DATOS_PUCA === 'undefined') {
-        document.getElementById('aviso-error').style.display = 'block';
-        document.getElementById('aviso-error').textContent = 'Error de formato al leer datos.js. Revisemos la línea indicada arriba.';
-      } else {
-        const capaPuntos = L.layerGroup().addTo(map);
-
-        function colorPorMobiliario(tipo) {
-          if (tipo === 'QUIOSCO') return '#dc2626';
-          if (tipo === 'CAJONERA') return '#d97706';
-          return '#2563eb';
-        }
-
-        function renderizar() {
-          capaPuntos.clearLayers();
-          const texto = document.getElementById('buscador').value.toLowerCase();
-          const mob = document.getElementById('filtroMobiliario').value;
-          const giro = document.getElementById('filtroGiro').value;
-
-          const filtrados = DATOS_PUCA.filter(p => {
-            const coincideTexto = !texto ||
-              (p.nombre && p.nombre.toLowerCase().includes(texto)) ||
-              (p.puca && p.puca.toLowerCase().includes(texto)) ||
-              (p.direccion && p.direccion.toLowerCase().includes(texto)) ||
-              (p.producto && p.producto.toLowerCase().includes(texto));
-            const coincideMob = mob === 'TODOS' || p.mobiliario === mob;
-            const coincideGiro = giro === 'TODOS' || p.giro === giro;
-            return coincideTexto && coincideMob && coincideGiro;
+      filtrados.forEach(p => {
+        if (!isNaN(p.lat) && !isNaN(p.lng)) {
+          const marker = L.circleMarker([p.lat, p.lng], {
+            radius: 7,
+            fillColor: colorPorMobiliario(p.mobiliario),
+            color: '#ffffff',
+            weight: 1.5,
+            opacity: 1,
+            fillOpacity: 0.9
           });
 
-          filtrados.forEach(p => {
-            if (!isNaN(p.lat) && !isNaN(p.lng)) {
-              const marker = L.circleMarker([p.lat, p.lng], {
-                radius: 7,
-                fillColor: colorPorMobiliario(p.mobiliario),
-                color: '#ffffff',
-                weight: 1.5,
-                opacity: 1,
-                fillOpacity: 0.9
-              });
-
-              marker.bindPopup(`
-                <div class="popup-ficha">
-                  <span class="badge">${p.puca}</span>
-                  <h3>${p.nombre}</h3>
-                  <p><b>Organización:</b> ${p.asociacion}</p>
-                  <p><b>Giro / Producto:</b> ${p.giro} – ${p.producto}</p>
-                  <p><b>Mobiliario:</b> ${p.mobiliario} (${p.medidas})</p>
-                  <p><b>Dirección:</b> ${p.direccion}</p>
-                  <p><b>Referencia:</b> ${p.referencia}</p>
-                  <p><b>Días:</b> ${p.dias}</p>
-                  <p><b>Horario:</b> ${p.horario}</p>
-                  <p><b>Vigencia:</b> ${p.vigencia}</p>
-                </div>
-              `);
-              marker.addTo(capaPuntos);
-            }
-          });
-
-          document.getElementById('contador').textContent = `${filtrados.length} puestos`;
+          marker.bindPopup(`
+            <div class="popup-ficha">
+              <span class="badge">${p.puca}</span>
+              <h3>${p.nombre}</h3>
+              <p><b>Organización:</b> ${p.asociacion}</p>
+              <p><b>Giro / Producto:</b> ${p.giro} – ${p.producto}</p>
+              <p><b>Mobiliario:</b> ${p.mobiliario} (${p.medidas})</p>
+              <p><b>Dirección:</b> ${p.direccion}</p>
+              <p><b>Referencia:</b> ${p.referencia}</p>
+              <p><b>Días:</b> ${p.dias}</p>
+              <p><b>Horario:</b> ${p.horario}</p>
+              <p><b>Vigencia:</b> ${p.vigencia}</p>
+            </div>
+          `);
+          marker.addTo(capaPuntos);
         }
+      });
 
-        document.getElementById('buscador').addEventListener('input', renderizar);
-        document.getElementById('filtroMobiliario').addEventListener('change', renderizar);
-        document.getElementById('filtroGiro').addEventListener('change', renderizar);
-        renderizar();
-      }
+      document.getElementById('contador').textContent = `${filtrados.length} puestos`;
     }
+
+    document.getElementById('buscador').addEventListener('input', renderizar);
+    document.getElementById('filtroMobiliario').addEventListener('change', renderizar);
+    document.getElementById('filtroGiro').addEventListener('change', renderizar);
+    renderizar();
   </script>
 </body>
 </html>
